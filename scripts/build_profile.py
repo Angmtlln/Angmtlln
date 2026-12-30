@@ -304,11 +304,17 @@ def activity_md(events, limit=6):
         elif t == "CreateEvent" and pl.get("ref_type") == "repository":
             key, line = ("create", repo), f"🌱 Created [{repo}]({url})"
         elif t == "PullRequestEvent" and pl.get("action") == "opened":
-            pr = pl["pull_request"]
-            key, line = ("pr", pr["html_url"]), f'🔀 Opened PR [{esc(pr["title"])}]({pr["html_url"]}) in {repo}'
+            # Since 2025 the events API sends only the PR number, without title and html_url.
+            pr = pl.get("pull_request") or {}
+            num = pr.get("number") or pl.get("number")
+            link = pr.get("html_url") or (f"{url}/pull/{num}" if num else url)
+            title = pr.get("title") or (f"#{num}" if num else "a pull request")
+            key, line = ("pr", link), f'🔀 Opened PR [{esc(title)}]({link}) in {repo}'
         elif t == "ReleaseEvent":
-            r = pl["release"]
-            key, line = ("rel", r["html_url"]), f'🚀 Released [{r["tag_name"]}]({r["html_url"]}) of {repo}'
+            r = pl.get("release") or {}
+            tag = r.get("tag_name") or r.get("name") or "a release"
+            link = r.get("html_url") or (f"{url}/releases/tag/{r['tag_name']}" if r.get("tag_name") else f"{url}/releases")
+            key, line = ("rel", link), f'🚀 Released [{esc(tag)}]({link}) of {repo}'
         elif t == "ForkEvent":
             key, line = ("fork", repo), f"🍴 Forked [{repo}]({url})"
         else:
